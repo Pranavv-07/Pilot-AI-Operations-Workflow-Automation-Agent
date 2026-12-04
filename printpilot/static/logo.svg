@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="PrintPilot AI">
+ <rect width="48" height="48" rx="13" fill="#28634e"/>
+ <path d="M14 17.5 25 11l10 5.8-10.7 6.4zM14 23l10.3 5.8L35 22.4M14 28.5l10.3 5.8L35 27.9" stroke="#e3fbeb" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+ <circle cx="35.2" cy="34" r="3" fill="#bcef91"/>
+</svg>
