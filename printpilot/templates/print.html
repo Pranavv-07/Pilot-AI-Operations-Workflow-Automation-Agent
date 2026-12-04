@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Production card · {{ order.number }} · PrintPilot AI</title><link rel="stylesheet" href="/static/app.css?v=2"><link rel="icon" href="/static/logo.svg"><script src="/static/print.js" defer></script></head>
+<body class="print-page"><main class="print-card">
+<a href="/orders/{{ order.id }}" class="brand"><img src="/static/logo.svg" alt=""><strong>PrintPilot AI</strong></a>
+<h1>Production card</h1><p>{{ order.business.name }} · {{ order.number }}</p>
+<dl><dt>Customer</dt><dd>{{ order.customer }}</dd><dt>Delivery date</dt><dd>{{ order.due }}</dd><dt>Artwork at release</dt><dd>{% if order.artwork.current %}<a href="/artwork/{{ order.artwork.current.id }}">#{{ order.artwork.current.id }} · {{ order.artwork.current.original_name }}</a>{% else %}No artwork required{% endif %}</dd></dl>
+{% for item in order.draft['items'] %}<section><h2>{{ order.quote.lines[loop.index0].product }} · {{ item.quantity }} {{ order.quote.lines[loop.index0].unit }}</h2><dl>{% for key,value in item.specs.items() if value is not none %}<dt>{{ key|replace('_',' ')|title }}</dt><dd>{{ value }}</dd>{% endfor %}</dl></section>{% endfor %}
+{% if order.draft.notes %}<p>{{ order.draft.notes }}</p>{% endif %}
+<button id="print" class="primary">Print production card</button>
+</main></body></html>

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf" content="{{ user.csrf }}">
+<title>PrintPilot AI · Owner Workspace</title><link rel="icon" href="/static/logo.svg"><link rel="stylesheet" href="/static/app.css?v=2"><script src="/static/voice.js?v=2" defer></script><script src="/static/app.js?v=5" defer></script></head>
+<body data-voice="{{ 'true' if voice_ready else 'false' }}" data-demo="{{ 'true' if demo else 'false' }}">
+<div class="layout">
+<aside class="sidebar">
+  <a href="/" class="brand"><img src="/static/logo.svg" alt=""><span><strong>PrintPilot AI</strong><small>Owner workspace</small></span></a>
+  <div class="workshop"><span class="workshop-icon" data-icon="shop"></span><div><strong>{{ business.name }}</strong><small>{% if demo %}Local demonstration{% else %}Print operations{% endif %}</small></div></div>
+  <div class="nav-heading">Workspace</div>
+  <nav aria-label="Main navigation">
+    <a href="/" data-nav="/"><span data-icon="grid"></span>Overview</a>
+    <a href="/desk" data-nav="/desk"><span data-icon="spark"></span>Order Desk</a>
+    <a href="/orders" data-nav="/orders"><span data-icon="orders"></span>Orders</a>
+    <a href="/customers" data-nav="/customers"><span data-icon="people"></span>Customers</a>
+    <a href="/settings" data-nav="/settings"><span data-icon="settings"></span>Settings</a>
+  </nav>
+  <div class="sidebar-footer"><div class="avatar">{{ user.username[0]|upper }}</div><div><strong>{{ user.username }}</strong><small>Administrator</small></div><button id="logout" class="icon-button" aria-label="Sign out" title="Sign out"><span data-icon="logout"></span></button></div>
+</aside>
+<section class="workspace">
+  <header class="topbar"><span class="breadcrumb"><span class="crumb-root">Workspace</span><span class="crumb-divider">/</span><strong id="crumb">Overview</strong></span>
+  <span class="topdate"><span data-icon="calendar"></span><time datetime="{{ date }}" id="business-date">{{ date }}</time><span class="tz">IST</span></span></header>
+  <main id="content" aria-live="polite"><p class="loading">Loading PrintPilot AI…</p></main>
+</section>
+</div>
+<div id="toast" role="status" hidden></div>
+<dialog id="dialog"><form id="modal-form"><div class="modal-head"><div><p class="eyebrow">PrintPilot AI</p><h2 id="modal-title"></h2></div><button type="button" id="modal-close" class="icon-button" aria-label="Close"><span data-icon="close"></span></button></div><div id="modal-fields"></div><p id="modal-error" class="alert error" hidden></p><div class="modal-actions"><button class="secondary" type="button" id="modal-cancel">Cancel</button><button class="primary" id="modal-submit" type="submit">Save</button></div></form></dialog>
+</body></html>

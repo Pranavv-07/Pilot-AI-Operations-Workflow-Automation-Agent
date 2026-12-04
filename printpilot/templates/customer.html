@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf" content="{{ csrf }}"><title>Customer orders · PrintPilot AI</title>
+<link rel="icon" href="/static/logo.svg"><link rel="stylesheet" href="/static/app.css?v=2">
+{% if customer %}<script src="/static/voice.js?v=2" defer></script><script src="/static/customer.js?v=3" defer></script>{% endif %}
+</head>
+<body class="portal-page" data-voice="{{ 'true' if voice_ready else 'false' }}">
+<header class="portal-header"><div class="portal-width">
+  <a href="/customer" class="brand"><img src="/static/logo.svg" alt=""><span><strong>PrintPilot AI</strong><small>{{ business.name }}</small></span></a>
+  {% if customer %}<button id="customer-signout" class="secondary" type="button">Sign out</button>
+  {% else %}<a href="/login" class="inline-link">Owner sign-in</a>{% endif %}
+</div></header>
+<main class="portal-width portal-main">
+  {% if customer %}
+  <section class="portal-intro"><h1>My print orders</h1><p class="muted">Signed in for {{ customer.name }}</p></section>
+  <nav class="tabs" aria-label="Customer orders">
+    <button class="selected" id="order-tab" type="button" aria-current="page">New request</button>
+    <button id="tracking-tab" type="button">Track orders</button>
+  </nav>
+  <p class="alert" id="portal-status" role="status" hidden></p>
+  <div id="order-panel" class="two-col">
+    <section class="card">
+      <header class="card-head"><div><h2>Tell us what you need</h2><p>Type in English or Telugu, or record a voice note.</p></div></header>
+      <div id="portal-chat" class="chat-log" role="log" aria-label="Order messages">
+        <p class="chat-row">Start with the product, quantity and when you need it. To reorder, say “Repeat my last order.”</p>
+      </div>
+      <form id="customer-composer" class="composer">
+        <label>Order message or transcript<textarea id="message" required maxlength="4500" placeholder="e.g. 150 school diaries by Friday"></textarea></label>
+        <div id="portal-voice"></div>
+        <div class="split"><small id="customer-language" class="muted"></small><button type="submit" class="primary">Process message</button></div>
+      </form>
+    </section>
+    <section class="card">
+      <header class="card-head"><div><h2>Request summary</h2><p>Check your details before sending them.</p></div></header>
+      <div id="customer-draft" class="card-body detail-section"><p class="muted">Your print details will appear here.</p></div>
+    </section>
+  </div>
+  <section id="tracking-panel" class="stack" hidden>
+    <section class="card"><header class="card-head"><h2>Requests</h2><button id="refresh-tracking" class="secondary" type="button">Refresh status</button></header><div id="requests"></div></section>
+    <section class="card"><header class="card-head"><h2>Confirmed orders</h2></header><div id="customer-orders"></div></section>
+  </section>
+  {% else %}
+  <section class="portal-intro"><h1>Order printing and check delivery</h1><p class="muted">Use the access code shared by {{ business.name }}.</p></section>
+  <section class="card portal-access">
+    <header class="card-head"><h2>Customer access</h2></header>
+    <div class="card-body detail-section">
+      {% if error %}<p class="alert error" role="alert">{{ error }}</p>{% endif %}
+      <form class="detail-section" action="/customer/access" method="post">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label>Access code<input autocomplete="one-time-code" name="code" maxlength="90" required></label>
+        <div><button class="primary" type="submit">Open my orders</button></div>
+      </form>
+      <p class="muted tiny">Ask the shop for an access code if this is your first order.</p>
+    </div>
+  </section>
+  {% endif %}
+  {% if business.email %}<section class="portal-contact"><h2>Custom printing</h2>
+    <p>For special finishes, design instructions, or artwork, email the shop. Include your request or order number.</p>
+    <a class="inline-link" href="mailto:{{ business.email }}">{{ business.email }}</a>
+  </section>{% endif %}
+</main>
+</body></html>
