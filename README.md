@@ -1,12 +1,186 @@
-# PrintPilot AI
+<div align="center">
 
-PrintPilot AI is a local owner workspace for a printing and stationery business. It takes orders from the owner Order Desk, customer portal, or Telegram, checks actual records and configured rates, and holds each issued order for owner confirmation. SQLite owns the data. Google Sheets is an optional synchronized register.
+# 🖨️ PrintPilot AI
 
-## Run the demonstration
+### An AI operations agent for printing & stationery businesses
 
-Use Python 3.11 or newer. Install ffmpeg for voice recording and audio uploads. The order desk, pricing, PDFs, artwork and production can run offline after dependency installation.
+**Take the order → check real records → quote → hold for owner approval → track to delivery.**
 
-```sh
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![SQLite](https://img.shields.io/badge/Database-SQLite-003B57?logo=sqlite&logoColor=white)
+![Telegram](https://img.shields.io/badge/Channel-Telegram-26A5E4?logo=telegram&logoColor=white)
+![WhatsApp](https://img.shields.io/badge/Channel-WhatsApp-25D366?logo=whatsapp&logoColor=white)
+![Sheets](https://img.shields.io/badge/Sync-Google%20Sheets-34A853?logo=googlesheets&logoColor=white)
+![Tests](https://img.shields.io/badge/Tests-pytest-0A9EDC?logo=pytest&logoColor=white)
+![Languages](https://img.shields.io/badge/Voice-English%20%7C%20తెలుగు%20%7C%20हिन्दी-orange)
+
+</div>
+
+---
+
+## 📖 Table of Contents
+
+1. [What is PrintPilot AI?](#-what-is-printpilot-ai)
+2. [Big Picture](#-big-picture)
+3. [Key Features](#-key-features)
+4. [Order Lifecycle](#-order-lifecycle)
+5. [How an Order Flows (Sequence)](#-how-an-order-flows-sequence)
+6. [Quick Start](#-quick-start)
+7. [Guided Demo Walkthrough](#-guided-demo-walkthrough)
+8. [Customer Ordering & Delivery](#-customer-ordering--delivery)
+9. [Owner Automations](#-owner-automations)
+10. [Voice & Language Pipeline](#-voice--language-pipeline)
+11. [Integrations & Setup](#-integrations--setup)
+12. [Project Structure](#-project-structure)
+13. [Going to Production](#-going-to-production)
+14. [Testing](#-testing)
+
+---
+
+## 🎯 What is PrintPilot AI?
+
+PrintPilot AI is a **local owner workspace** for a printing and stationery business. It accepts orders from three places, validates them against **actual records and configured rates**, and **holds every issued order for owner confirmation**. Nothing is committed without a human saying yes.
+
+| Principle | What it means |
+|---|---|
+| 🧾 **Records first** | The agent checks real data (customers, stock, rates), not guesses. |
+| 🙋 **Owner in control** | Every order waits for **Approve & issue**. Customers can't set prices, discounts or advances. |
+| 🗄️ **SQLite owns the data** | One local source of truth. Google Sheets is an *optional* synchronized register. |
+| 🔌 **Works offline** | Order desk, pricing, PDFs, artwork and production run offline after install. |
+| 🔍 **Transparent** | The **Agent Activity** panel shows exactly which Python tools ran. |
+
+---
+
+## 🗺️ Big Picture
+
+```mermaid
+flowchart LR
+    subgraph IN["📥 Order Channels"]
+        A1["🖥️ Owner Order Desk"]
+        A2["🌐 Customer Portal"]
+        A3["💬 Telegram Bot"]
+    end
+
+    subgraph CORE["🧠 PrintPilot AI Core"]
+        B1["Intake & Parser<br/>English / Telugu / Hindi"]
+        B2["Agent Tools<br/>Python tool calls"]
+        B3["Pricing Engine<br/>INR rate tiers"]
+        B4["Stock & Material<br/>Allocation"]
+        B5["Artwork &<br/>Approvals"]
+    end
+
+    DB[("🗄️ SQLite<br/>source of truth")]
+    OWN{{"👤 Owner<br/>Confirmation"}}
+
+    subgraph OUT["📤 Outputs"]
+        C1["📄 Quotation / Order PDFs"]
+        C2["📲 Telegram updates"]
+        C3["💚 WhatsApp PDF"]
+        C4["✉️ Email (SMTP / Outlook)"]
+        C5["📊 Google Sheets"]
+    end
+
+    A1 --> B1
+    A2 --> B1
+    A3 --> B1
+    B1 --> B2
+    B2 <--> DB
+    B2 --> B3
+    B2 --> B4
+    B2 --> B5
+    B3 --> OWN
+    B4 --> OWN
+    B5 --> OWN
+    OWN -->|Approve & issue| DB
+    DB --> C1
+    DB --> C2
+    DB --> C3
+    DB --> C4
+    DB --> C5
+```
+
+---
+
+## ✨ Key Features
+
+| | Feature | Details |
+|---|---|---|
+| 🗣️ | **Natural-language ordering** | Type or record a request. Handles English, Telugu and Hindi, plus mixed phrasing. |
+| 🔁 | **Repeat orders** | *"Repeat my last order"*, or `గత ఆర్డర్, పరిమాణం: 180, రేపటికి`. Dates resolve in **IST**. |
+| 💰 | **Instant quotations** | Rate tiers in **INR**, downloadable as PDF. |
+| 🎨 | **Artwork & approvals** | Upload, preview, request approval, record customer approval, with versions retained. |
+| 🏭 | **Production control** | Release is **blocked** on missing artwork or stock shortage. |
+| 📦 | **Material allocation** | Reserves stock on approval, tracks waste, and builds a purchase list. |
+| 💳 | **Payments** | Record, acknowledge (PDF) and reverse payments. |
+| 🔔 | **Automations** | Daily owner briefing and artwork-approval reminders. |
+| 📲 | **Multi-channel updates** | Telegram, WhatsApp PDF, email, Google Sheets. |
+| 🧪 | **Tested** | Pytest suite using temporary databases and provider test doubles. |
+
+---
+
+## 🔄 Order Lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> Draft: Message received<br/>(desk / portal / Telegram)
+    Draft --> PendingReview: Specs extracted<br/>quotation generated
+    PendingReview --> Issued: 👤 Owner clicks<br/>Approve and issue
+    PendingReview --> Draft: Owner edits
+    Issued --> InProduction: Artwork approved<br/>stock available
+    InProduction --> Ready: Actual usage<br/>and waste recorded
+    Ready --> Delivered: Mark delivered<br/>(IST timestamp)
+    Issued --> Cancelled
+    InProduction --> Cancelled: Release unused material
+    Delivered --> [*]
+    Cancelled --> [*]
+```
+
+> 🔒 **Production gate:** an order cannot be released to production while artwork is missing/unapproved or material is short.
+
+```mermaid
+flowchart TD
+    S["Release to Production?"] --> Q1{"Artwork<br/>approved?"}
+    Q1 -- No --> X1["⛔ Blocked: awaiting artwork"]
+    Q1 -- Yes --> Q2{"Material<br/>available?"}
+    Q2 -- No --> X2["⛔ Blocked: stock shortage<br/>→ shown on purchase list"]
+    Q2 -- Yes --> OK["✅ Production released"]
+```
+
+---
+
+## 🧭 How an Order Flows (Sequence)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Cust as 🧑 Customer
+    participant P as Portal / Telegram
+    participant AI as 🤖 PrintPilot Agent
+    participant DB as 🗄️ SQLite
+    actor Own as 👤 Owner
+    participant N as 📲 Notifications
+
+    Cust->>P: "200 brochures, need by Friday"
+    P->>AI: Raw text / voice
+    AI->>DB: Look up customer, rates, stock
+    DB-->>AI: Real records
+    AI-->>P: Extracted specifications
+    AI->>Own: Pending request + quotation
+    Own->>AI: ✅ Approve & issue
+    AI->>DB: Save order PP-YYYY-NNNN, reserve material
+    AI->>N: Queue confirmation PDF (durable queue)
+    N-->>Cust: WhatsApp / Telegram / Email
+    Own->>DB: In Production → Ready → Delivered
+    DB-->>Cust: Status updates + PDFs
+```
+
+---
+
+## 🚀 Quick Start
+
+**Requirements:** Python **3.11+**. Install **ffmpeg** for voice recording and audio uploads.
+
+```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
@@ -14,161 +188,321 @@ test -f .env || cp .env.example .env
 python -m printpilot --port 8173
 ```
 
-Open [http://127.0.0.1:8173](http://127.0.0.1:8173) and sign in with **admin / admin123**. The web command binds to loopback and defaults to port 8000 when no port is provided. The demo database and uploads live in the ignored `data/` directory.
+Open **http://127.0.0.1:8173** and sign in with:
 
-### Try the owner workflow
+| Username | Password |
+|---|---|
+| `admin` | `admin123` |
 
-1. From **Overview**, open **Order Desk**. Choose **Repeat sample**, then **Process message**. The agent loads Maple Grove School's sample answer booklet order and resolves the new date in IST. Review the before-and-after fields and the ₹1,800 quotation. Download the quotation or confirm the draft to issue an order.
-2. Start a **New draft** and choose **Sample order**. Confirm the 200-brochure order for Meadow Learning Centre. Under **Artwork & approvals**, upload `sample_artwork/PrintPilot-AI-brochure-sample.png`, mark it awaiting approval, then record an example customer approval. Release production from **Production** and open the card. The print dialog leaves order state unchanged.
-3. The preloaded 400-brochure job in **Overview** has a stock shortage and missing artwork. Its production release stays blocked. Open **Payments** on any eligible order to record a sample payment, download the acknowledgement and reverse the entry.
-4. Ask the desk **“Show orders due in the next 3 days”**, **“Show unpaid balances”**, or **“Check production blockers”**. The Agent Activity panel displays the Python tools that actually ran.
+> ℹ️ The web command binds to **loopback** and defaults to port `8000` if no port is given. Demo data and uploads live in the git-ignored `data/` directory.
 
-Sample businesses, rates, balances and artwork are fictitious. To start a separate fresh demo, run `DATA_DIR=data/fresh-demo python -m printpilot --port 8173` with the current server stopped. Keep `SEED_DEMO_DATA=false` for an empty catalog.
+**Start a separate, fresh demo** (stop the current server first):
 
-## Customer ordering and delivery
+```bash
+DATA_DIR=data/fresh-demo python -m printpilot --port 8173
+```
 
-1. In the owner workspace, open **Customers** and choose **Customer access** beside the relevant customer. Create a one-time code and share it privately. It expires after 24 hours.
-2. Open [the customer portal](http://127.0.0.1:8173/customer), enter the code, and type or record a request. The customer sees the extracted specifications and can send a request with unknown technical details. They cannot set prices, discounts, or advances.
-3. Open the request from **Overview → Pending order requests** as the owner. A complete request puts the quotation first and keeps optional edits collapsed. Choose **Approve & issue** to approve the order. Payment entry and production changes are separate operational actions.
-4. In **Orders**, move the job through **In Production → Ready**. Choose **Mark delivered** to record the delivery in IST. **Track orders** in the customer portal shows requests, issued orders, PDFs, and delivery status. Configured email and Telegram connections send status updates automatically.
-5. Under **Settings → Business details**, set the shop's public business email. It appears under **Custom printing** in the customer portal for design notes, special finishes, and artwork. An Outlook address works here even when delivery email uses another provider.
+Keep `SEED_DEMO_DATA=false` for an empty catalog.
 
-The customer portal remembers the linked customer across requests. Try `Repeat my last order` or `గత ఆర్డర్, పరిమాణం: 180, రేపటికి`. In the owner desk, identify the customer once in a draft, then ask to repeat an order. Add Telugu or alternate spellings under **Customers → Edit → Name aliases**. Similar spellings are suggested for confirmation. The localhost link is for the demo machine. For outside customers, use the linked Telegram bot or host the portal behind HTTPS at an address they can reach.
+---
 
-## Owner automations
+## 🧪 Guided Demo Walkthrough
 
-- **Daily briefing.** Start the Telegram worker and send `/ownerchat` in a private chat with your PrintPilot bot. In **Settings → Automations**, paste your chat ID, choose the **Briefing time (IST)**, enable the briefing, and save. Keep the web app running. The job attempts one message per IST date at or after the configured time, including when the app starts later that day. It includes due jobs, artwork, stock, failed notifications, and balances past the order’s scheduled delivery date. Recent briefing outcomes are visible in the same settings tab.
-- **Artwork reminders.** In **Settings → Automations**, enable reminders and set the wait in hours and the deadline risk window. In an order, upload artwork and choose **Request approval** to start the countdown. PrintPilot queues one reminder per artwork approval request via the linked Telegram chat or, if unavailable, configured email. A response awaiting owner review, approval, cancellation, or replacement artwork stops queued reminders before they reach the provider. At-risk deadlines are shown in **Overview** and the owner briefing.
-- **Material allocation.** Set each product’s material and consumption rate. When you approve the order, PrintPilot reserves available quantities and keeps any shortage visible. New stock and cancellations fill remaining demand in order of issuance, with existing allocations kept in place. When marking a job **Ready**, enter actual usage, including waste. A cancellation during production lets you record any material already used and release the balance. **Settings → Material stock** shows on-hand, reserved, and available quantities plus a purchase list sized to cover open demand and restore the reorder level. Purchases are for owner review.
+```mermaid
+flowchart LR
+    D1["1️⃣ Repeat sample<br/>Maple Grove School<br/>₹1,800 quote"] --> D2["2️⃣ New sample order<br/>Meadow Learning Centre<br/>200 brochures"]
+    D2 --> D3["3️⃣ Upload artwork<br/>request and record approval"]
+    D3 --> D4["4️⃣ Release production<br/>open job card"]
+    D4 --> D5["5️⃣ Blocked job demo<br/>400 brochures<br/>stock + artwork missing"]
+    D5 --> D6["6️⃣ Payments<br/>record, acknowledge, reverse"]
+    D6 --> D7["7️⃣ Ask the desk<br/>natural-language queries"]
+```
 
-## Provider setup and costs
+<details>
+<summary><b>📋 Step-by-step instructions</b></summary>
 
-Enter secrets in the ignored `.env` file and restart the relevant process. Keep `.env.example` blank for secrets. The status in **Settings → Integrations** shows configured providers. Delivery History shows whether the provider accepted an actual message.
+1. **Repeat order:** *Overview → Order Desk → Repeat sample → Process message.* The agent loads Maple Grove School's answer-booklet order and resolves the new date in IST. Review before/after fields and the **₹1,800** quotation, then download it or confirm the draft.
+2. **New order + artwork:** Start a **New draft → Sample order** (200 brochures, Meadow Learning Centre). Under **Artwork & approvals**, upload `sample_artwork/PrintPilot-AI-brochure-sample.png`, mark it *awaiting approval*, then record an example customer approval. Release from **Production** and open the card. Printing from the dialog does not change order state.
+3. **Blocked job:** The preloaded **400-brochure** job has a stock shortage and missing artwork, so release stays blocked. Open **Payments** on any eligible order to record a sample payment, download the acknowledgement and reverse the entry.
+4. **Ask the desk**, then watch the **Agent Activity** panel show the real tools that ran:
+   - `Show orders due in the next 3 days`
+   - `Show unpaid balances`
+   - `Check production blockers`
 
-### Voice and language
+> All sample businesses, rates, balances and artwork are fictitious.
 
-- **Local Whisper** runs on your computer with no account or usage fees. With ffmpeg and the project requirements installed, download the [multilingual Whisper Turbo model](https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-large-v3-turbo-q5_0.bin) into `data/models/ggml-large-v3-turbo-q5_0.bin`. The app discovers it automatically. The quantized small model is a lighter alternative. Choose English, Telugu, or Hindi before you record, then edit the transcript if needed. The local text parser handles common English and Telugu order terms and numbers. Groq handles a broader range of free-form and mixed-language requests.
-- **Groq** offers a rate-limited Free tier. Create a key on the Free tier and set `GROQ_API_KEY` with `GROQ_MODEL=openai/gpt-oss-20b`. The same key enables `whisper-large-v3-turbo` as the first speech provider. Stay on Free to avoid Developer-tier charges. [Create a Groq key](https://console.groq.com/docs/quickstart) · [Free-tier limits](https://console.groq.com/docs/rate-limits) · [Billing](https://console.groq.com/docs/billing-faqs)
-- **Google Cloud Speech-to-Text** supports `te-IN` and requires billing to be enabled, with usage charges beyond the applicable allowance. Keep `GOOGLE_CLOUD_STT=false` for a no-billing setup. If you later choose to enable it, set up the API and Application Default Credentials or `GOOGLE_APPLICATION_CREDENTIALS`. [Google setup](https://docs.cloud.google.com/speech-to-text/docs/setup) · [Pricing](https://cloud.google.com/speech-to-text/pricing)
-- **Google speech recognition** is the optional best-effort SpeechRecognition fallback. Set `GOOGLE_WEB_STT=true` if you accept sending audio to that service. It has no configured cloud billing account in this app and its shared web endpoint may be unavailable. Local Whisper is the default credential-free route.
+</details>
 
-Speech attempts enabled providers in this order: Groq, Google Cloud Speech-to-Text, local Whisper, then Google web recognition. Each recording is limited to 60 seconds and 8 MB. The same adapter serves the owner desk, customer portal, and Telegram.
+---
 
-### Telegram
+## 🛒 Customer Ordering & Delivery
 
-Normal bot use is free within Telegram's limits. Create a bot with `@BotFather` using `/newbot` and set `TELEGRAM_BOT_TOKEN`. Keep the web process running and start `python -m printpilot telegram` in one other terminal on macOS or Linux. Under **Customers**, select **Telegram code**. The customer sends `/link CODE` and then `/neworder` in a private chat. They can track orders with `/myorders` or `/status PP-YYYY-NNNN`, and choose voice language with `/language en|te|hi`. [Telegram bot setup and limits](https://core.telegram.org/bots/faq)
+```mermaid
+flowchart TD
+    O1["👤 Owner: Customers → Customer access<br/>creates one-time code (24 h expiry)"] --> O2["🔑 Share code privately"]
+    O2 --> C1["🌐 Customer opens portal<br/>/customer"]
+    C1 --> C2["⌨️🎙️ Types or records request"]
+    C2 --> C3["Sees extracted specs<br/>can send with unknowns<br/>❌ cannot set price or discount"]
+    C3 --> R1["📥 Overview → Pending order requests"]
+    R1 --> R2{"Owner reviews<br/>quotation first"}
+    R2 -->|Approve & issue| R3["📦 Order issued"]
+    R3 --> R4["Orders: In Production → Ready"]
+    R4 --> R5["✅ Mark delivered (IST)"]
+    R5 --> R6["📱 Track orders in portal<br/>PDFs, status, auto updates"]
+```
 
-### WhatsApp confirmation PDF
+**Good to know**
 
-**Approve & issue** saves the reviewed order and queues one WhatsApp confirmation PDF. A linked customer with an open WhatsApp reply window gets the PDF automatically. Otherwise the queue waits for the customer to message your business number, then the web process sends it. Later production stages do not create WhatsApp messages. Telegram, email, and Sheets continue to follow their own preferences.
+- 🔁 The portal **remembers the linked customer**. Try `Repeat my last order`.
+- 🔤 Add Telugu or alternate spellings under **Customers → Edit → Name aliases**. Similar spellings are suggested for confirmation.
+- 📧 Set the shop's public email under **Settings → Business details**. It appears under *Custom printing* for design notes, special finishes and artwork.
+- 🌍 `localhost` links work on the demo machine only. For outside customers, use the **Telegram bot** or host the portal behind **HTTPS**.
 
-1. In the [Meta App Dashboard](https://developers.facebook.com/apps/), create an app with the **Connect with customers through WhatsApp** use case. In **WhatsApp → API Setup**, start with Meta's test number and add your own WhatsApp number as a test recipient. To go live, register your business sender number and use a system-user access token with the `whatsapp_business_messaging` permission. [Cloud API setup](https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started/) · [Access tokens](https://developers.facebook.com/documentation/business-messaging/whatsapp/access-tokens)
-2. Set these values in the ignored `.env` and restart PrintPilot AI. Find the phone number ID and access token in the WhatsApp API setup, and the app secret under the Meta app's **Settings → Basic**. Generate your own verification token with `openssl rand -hex 32` and use the same value in Meta's webhook configuration.
+---
 
-   ```dotenv
-   WHATSAPP_BUSINESS_PHONE=
-   WHATSAPP_PHONE_NUMBER_ID=
-   WHATSAPP_ACCESS_TOKEN=
-   WHATSAPP_APP_SECRET=
-   WHATSAPP_VERIFY_TOKEN=
+## ⚙️ Owner Automations
+
+```mermaid
+flowchart LR
+    subgraph B["☀️ Daily Briefing"]
+        B1["Telegram /ownerchat"] --> B2["Settings → Automations<br/>chat ID + time (IST)"]
+        B2 --> B3["One message per IST date<br/>due jobs · artwork · stock<br/>failed notifications · overdue balances"]
+    end
+
+    subgraph A["🎨 Artwork Reminders"]
+        A1["Upload artwork"] --> A2["Request approval<br/>⏱ countdown starts"]
+        A2 --> A3{"Customer responded?"}
+        A3 -- No --> A4["One reminder<br/>Telegram, else email"]
+        A3 -- "Yes / cancelled / replaced" --> A5["🛑 Reminders stop"]
+    end
+
+    subgraph M["📦 Material Allocation"]
+        M1["Product → material + rate"] --> M2["Approve order<br/>→ reserve stock"]
+        M2 --> M3["Shortage stays visible<br/>filled in order of issuance"]
+        M3 --> M4["Mark Ready → enter real usage + waste"]
+        M4 --> M5["🛒 Purchase list<br/>covers open demand + reorder level"]
+    end
+```
+
+| Automation | Where to enable | Notes |
+|---|---|---|
+| ☀️ **Daily briefing** | *Settings → Automations* | Start the Telegram worker, send `/ownerchat`, keep the web app running. Sent at or after your configured time, even if the app starts later that day. |
+| 🎨 **Artwork reminders** | *Settings → Automations* | Set wait hours and deadline risk window. At-risk deadlines show in **Overview** and the briefing. |
+| 📦 **Material allocation** | *Settings → Material stock* | Shows on-hand, reserved and available quantities. Purchases are for owner review. |
+
+---
+
+## 🎙️ Voice & Language Pipeline
+
+Speech attempts providers in this order, falling through when one is disabled or fails:
+
+```mermaid
+flowchart LR
+    V["🎤 Voice input<br/>≤ 60 s · ≤ 8 MB"] --> G1["1️⃣ Groq<br/>whisper-large-v3-turbo"]
+    G1 -. unavailable .-> G2["2️⃣ Google Cloud STT<br/>te-IN · billing required"]
+    G2 -. unavailable .-> G3["3️⃣ Local Whisper<br/>offline · free"]
+    G3 -. unavailable .-> G4["4️⃣ Google web recognition<br/>best-effort · opt-in"]
+    G1 --> T["📝 Editable transcript"]
+    G2 --> T
+    G3 --> T
+    G4 --> T
+    T --> P["🧠 Order parser<br/>local EN/TE terms, or Groq LLM<br/>for free-form and mixed language"]
+```
+
+| Provider | Cost | Setup |
+|---|---|---|
+| **Local Whisper** | Free, runs on your computer | Download the [multilingual Whisper Turbo model](https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-large-v3-turbo-q5_0.bin) to `data/models/ggml-large-v3-turbo-q5_0.bin`. Auto-discovered. |
+| **Groq** | Rate-limited Free tier | `GROQ_API_KEY` and `GROQ_MODEL=openai/gpt-oss-20b`. Stay on Free to avoid Developer-tier charges. |
+| **Google Cloud STT** | Billing required | Keep `GOOGLE_CLOUD_STT=false` for no-billing setups. |
+| **Google web recognition** | No configured billing | Set `GOOGLE_WEB_STT=true` only if you accept sending audio to that service. |
+
+Choose **English, Telugu or Hindi** before recording, then edit the transcript if needed. One adapter serves the owner desk, customer portal and Telegram.
+
+---
+
+## 🔌 Integrations & Setup
+
+> Put secrets in the git-ignored `.env`, then restart the relevant process. Keep `.env.example` free of secrets. **Settings → Integrations** shows which providers are configured, and **Delivery History** shows whether a provider actually accepted a message.
+
+```mermaid
+flowchart TB
+    APP["🖨️ PrintPilot AI"]
+    APP --> TG["💬 Telegram<br/>free within limits"]
+    APP --> WA["💚 WhatsApp Cloud API<br/>confirmation PDF"]
+    APP --> SM["✉️ SMTP email<br/>app password"]
+    APP --> OL["📨 Outlook via Power Automate<br/>OneDrive folder bridge"]
+    APP --> GS["📊 Google Sheets<br/>register + dashboard"]
+```
+
+<details>
+<summary><b>💬 Telegram</b></summary>
+
+1. Create a bot with `@BotFather` → `/newbot` and set `TELEGRAM_BOT_TOKEN`.
+2. Keep the web process running, and in another terminal run:
+   ```bash
+   python -m printpilot telegram
    ```
+3. In **Customers**, choose **Telegram code**. The customer sends `/link CODE`, then `/neworder`.
 
-   `WHATSAPP_BUSINESS_PHONE` is the sender's international phone number as digits only, including country code. The phone number ID is a separate identifier from Meta.
+| Command | Purpose |
+|---|---|
+| `/link CODE` | Link a customer's Telegram account |
+| `/neworder` | Start a new order |
+| `/myorders` | List my orders |
+| `/status PP-YYYY-NNNN` | Check one order |
+| `/language en\|te\|hi` | Choose voice language |
+| `/ownerchat` | Owner: register chat for the daily briefing |
 
-3. Publish **only** `/webhooks/whatsapp` through an HTTPS reverse proxy or managed tunnel to the running local app. Keep the demo owner workspace on localhost. Configure the HTTPS callback URL and your verify token in **WhatsApp → Configuration** or **Use cases → Customize → Configuration**, then subscribe to `messages` for the business account. Ensure proxy logs omit webhook query strings. The app verifies Meta's signature before handling incoming messages. [Webhook setup](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/create-webhook-endpoint)
-4. Enable **Settings → Integrations → WhatsApp confirmation PDF**. In **Customers**, choose **WhatsApp link** for a test customer and privately share the link. Ask them to open it and send its prefilled message within 15 minutes. That one-time message links their WhatsApp account and opens the reply window. The customer can send `STOP` to disconnect.
-5. Review the quotation and click **Approve & issue** once. In the order's **History**, **Waiting for WhatsApp** means the customer still needs to link or send a fresh message. **Sent** means Meta accepted the PDF. If a send was interrupted after submission, check the chat before sending the PDF again.
+</details>
 
-For a no-cost setup, use a dedicated sender and leave its Meta payment method unset. Meta currently includes 1,000 service messages per sender number per month and blocks over-quota service messages without a payment method. PrintPilot sends only document replies within the 24-hour customer service window and does not use billable templates. [Meta pricing and free tier](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing#free-tier-of-monthly-service-messages)
+<details>
+<summary><b>💚 WhatsApp confirmation PDF</b></summary>
 
-### SMTP email and Outlook
+**Approve & issue** saves the reviewed order and queues **one** WhatsApp confirmation PDF. If the customer has an open reply window it sends automatically; otherwise it waits for them to message your business number.
 
-1. Use an SMTP mailbox you already have that supports username plus an application password. For an eligible Gmail account, enable 2-Step Verification and create an app password. Set `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_STARTTLS=true`, `SMTP_FROM` and `SMTP_USERNAME` to the mailbox address, and `SMTP_PASSWORD` to the app password. [Google app passwords](https://support.google.com/accounts/answer/185833)
-2. Add a recipient email under **Customers**. In **Settings → Integrations**, enable **Email order PDFs and updates**. Issue a test order to an inbox you control and check **Delivery history**. Confirmations, production, ready, delivery and cancellation updates include a customer PDF with the status and order revision.
-3. Personal Outlook.com SMTP requires OAuth2. The current SMTP adapter uses username and application password authentication. For Power Automate, Microsoft requires a work or school sign-in. An eligible free tenant can use standard connectors to build an owner digest with **Recurrence → Google Sheets Get rows → Office 365 Outlook Send an email (V2)**. Check the tenant's license and connector policies before building a direct app-triggered flow. The application sends its own authenticated customer messages and keeps owner approval in the workspace. [Outlook SMTP](https://support.microsoft.com/en-gb/outlook/pop-imap-and-smtp-settings-for-outlook-com) · [Power Automate sign-in](https://learn.microsoft.com/en-us/power-automate/frequently-asked-questions) · [Free-license capabilities](https://learn.microsoft.com/en-us/power-platform/admin/power-automate-licensing/types) · [Standard Sheets connector](https://learn.microsoft.com/en-us/connectors/googlesheet/)
+```mermaid
+flowchart LR
+    A["Approve & issue"] --> B{"Customer linked and<br/>24 h window open?"}
+    B -- Yes --> C["📤 PDF sent"]
+    B -- No --> D["⏳ Waiting for WhatsApp"]
+    D -->|Customer messages business number| C
+```
 
-### Outlook through Power Automate
+Add to `.env`:
 
-Use your Microsoft 365 work mailbox and a private **OneDrive for Business** folder synced to this computer. This setup uses standard connectors and the mailbox's existing license. In Power Automate, check that your tenant allows **OneDrive for Business** and **Office 365 Outlook** before proceeding. [OneDrive connector](https://learn.microsoft.com/en-us/connectors/onedriveforbusiness/) · [Office 365 Outlook connector](https://learn.microsoft.com/en-us/connectors/office365/)
+```env
+WHATSAPP_BUSINESS_PHONE=
+WHATSAPP_PHONE_NUMBER_ID=
+WHATSAPP_ACCESS_TOKEN=
+WHATSAPP_APP_SECRET=
+WHATSAPP_VERIFY_TOKEN=
+```
 
-1. Sign in to OneDrive on this computer using the same work account. On the OneDrive website, create a private folder called **PrintPilot AI** with two subfolders called **Outbox** and **Receipts**. Wait until both appear in Finder. Select the **PrintPilot AI** folder in Finder and press **Option–Command–C** to copy its path for `.env`.
-2. In Power Automate, create a **Scheduled cloud flow** using your work account. Set **Recurrence** to every five minutes. Use one concurrent run and keep **Apply to each** sequential so a second run cannot send the same notification while the first is still processing.
-3. Add **OneDrive for Business → List files in folder** and choose **PrintPilot AI/Outbox**. Use its `value` output as **From** in **Filter array**. Paste this in **Edit in advanced mode**. Then use **Body** from **Filter array** for **Apply to each**.
+1. In the **Meta App Dashboard**, create an app with the *Connect with customers through WhatsApp* use case. Start with Meta's test number.
+2. Generate a verify token: `openssl rand -hex 32`.
+3. Expose **only** `/webhooks/whatsapp` over HTTPS (reverse proxy or managed tunnel). Keep the owner workspace on localhost. The app verifies Meta's signature before handling messages.
+4. Enable **Settings → Integrations → WhatsApp confirmation PDF**, then use **Customers → WhatsApp link** to link a test customer (they send the prefilled message within 15 minutes). `STOP` disconnects.
 
-   ```text
-   @and(equals(item()?['IsFolder'], false), endsWith(toLower(item()?['Name']), '.json'))
-   ```
+History shows **Waiting for WhatsApp** (customer must link/message) or **Sent** (Meta accepted the PDF).
 
-4. Inside the loop, add **OneDrive for Business → Get file content**, name it `Read_file`, and select the current file's **Id**. Set **Infer Content Type** to **No** where offered. Add a **Compose** action named `Read_notification` with this expression.
+💡 For a no-cost setup, use a dedicated sender with no payment method. PrintPilot sends only document replies inside the 24-hour service window, with no billable templates.
 
-   ```text
-   json(base64ToString(body('Read_file')?['$content']))
-   ```
+</details>
 
-5. Add **OneDrive for Business → Get file metadata using path**, named `Check_receipt`. In **File Path**, use this expression. Configure the next **Condition** to run after `Check_receipt` succeeds or fails. Send only when its HTTP status equals **404**, which means this notification has no existing receipt. For any other status, leave the branch empty. Use a test run to confirm a missing file produces 404 in your connector.
+<details>
+<summary><b>✉️ SMTP email</b></summary>
 
-   ```text
-   concat('/PrintPilot AI/Receipts/', outputs('Read_notification')?['notification_id'], '.json')
-   ```
+```env
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_STARTTLS=true
+SMTP_FROM=you@example.com
+SMTP_USERNAME=you@example.com
+SMTP_PASSWORD=<app password>
+```
 
-   ```text
-   equals(outputs('Check_receipt')?['statusCode'], 404)
-   ```
+Enable **Email order PDFs and updates** in **Settings → Integrations**. Confirmation, production, ready, delivery and cancellation updates each include a customer PDF with status and order revision.
 
-6. In the **Yes** branch, add **OneDrive for Business → Create file**. Name it `Reserve_receipt`, choose **PrintPilot AI/Receipts**, and enter these two expressions using **fx**. Writing this file before sending prevents a later run from sending the same email if the flow stops after Outlook accepts it.
+> Personal Outlook.com SMTP requires OAuth2, which this adapter doesn't use (username + app password only). Use the Power Automate route below.
 
-   ```text
-   concat(outputs('Read_notification')?['notification_id'], '.json')
-   ```
+</details>
 
-   ```text
-   concat('{"notification_id":"', outputs('Read_notification')?['notification_id'], '","status":"processing"}')
-   ```
+<details>
+<summary><b>📨 Outlook through Power Automate (work/school account)</b></summary>
 
-7. After `Reserve_receipt`, add **Office 365 Outlook → Send an email (V2)**, name it `Send_PDF`, and sign in as your work mailbox. Map **To**, **Subject**, **Body**, and **Attachments** as shown below. In **Attachments**, use the option to enter the entire array. Set the email action's retry policy to **None** so you can review ambiguous failures before attempting another send.
+```mermaid
+flowchart LR
+    APP["PrintPilot AI"] -->|writes JSON| OB["📁 OneDrive<br/>PrintPilot AI/Outbox"]
+    OB --> PA["⚡ Power Automate<br/>every 5 min, sequential"]
+    PA --> CHK{"Receipt exists?"}
+    CHK -- "404 no" --> RES["Reserve receipt<br/>status: processing"]
+    RES --> SEND["📧 Office 365 Outlook<br/>Send email V2 + PDF"]
+    SEND --> UPD["Update receipt<br/>sent or failed"]
+    UPD --> RC["📁 Receipts"]
+    RC -->|syncs back| APP
+    CHK -- "exists" --> SKIP["Skip, no duplicate"]
+```
 
-   ```text
-   To           outputs('Read_notification')?['to']
-   Subject      outputs('Read_notification')?['subject']
-   Body         outputs('Read_notification')?['body_html']
-   Attachments  outputs('Read_notification')?['attachments']
-   ```
+Set the synced folder path in `.env`:
 
-8. Add **OneDrive for Business → Update file** after `Send_PDF`. Select **Id** from `Reserve_receipt` for the **File** field. In **Run after**, select **Is successful**, **Has failed**, and **Has timed out**. Use this expression for **File Content**.
+```env
+OUTLOOK_FLOW_DIRECTORY="/your/synced/OneDrive/PrintPilot AI"
+```
 
-   ```text
-   concat('{"notification_id":"', outputs('Read_notification')?['notification_id'], '","status":"', if(equals(actions('Send_PDF')?['status'], 'Succeeded'), 'sent', 'failed'), '"}')
-   ```
+Writing the receipt **before** sending prevents duplicate emails if the flow stops mid-run. Delivery history shows **Awaiting Outlook** until the receipt syncs back, then **Sent** or **Failed**. If a receipt stays at `processing`, check the flow run and Outlook Sent Items, then update it to `sent` or `failed`.
 
-9. Save and turn on the flow. Add the absolute path of the synced **PrintPilot AI** folder to `.env`, then restart PrintPilot AI. The Outlook flow uses your Microsoft connection. The app needs only the folder path.
+</details>
 
-   ```dotenv
-   OUTLOOK_FLOW_DIRECTORY="/your/synced/OneDrive/PrintPilot AI"
-   ```
+<details>
+<summary><b>📊 Google Sheets register & dashboard</b></summary>
 
-10. In **Settings → Integrations**, enable **Email order PDFs and updates**. Set a test customer's email to an inbox you control. Submit and approve a test order. **Delivery history** shows **Awaiting Outlook** until the final receipt syncs back, then **Sent** or **Failed**. Check that the PDF opens and shows the stage. A new PDF goes out when you move the order through **In Production**, **Ready**, and **Delivered**, or cancel it. The same PDF goes to a linked Telegram chat when Telegram updates are enabled.
+1. Create a dedicated spreadsheet and copy its ID (the part after `/spreadsheets/d/`). Set the workbook time zone to **Kolkata**.
+2. Enable the **Google Sheets API**, create a **service account**, download its JSON key into the git-ignored `data/` directory, and share the sheet with the service-account email as **Editor**.
+3. Set `GOOGLE_SHEETS_ID` and `GOOGLE_APPLICATION_CREDENTIALS` in `.env`, restart, enable Sheets in **Settings → Integrations**, then click **Sync existing orders**.
 
-The flow evaluates the folder on its schedule. If a receipt stays at `processing`, check the flow run and Outlook Sent Items. Once you verify the outcome, update the receipt to `sent` or `failed` so PrintPilot can record it. Move request files with final receipts out of **Outbox** as it grows. Keep the receipts in place.
+PrintPilot creates **PrintPilot AI Orders** (register, updated by order number) and **PrintPilot AI Dashboard** (cards, charts and filters by status, delivery window and customer).
 
-### Google Sheets register and dashboard
+</details>
 
-1. Create a dedicated Google spreadsheet. Copy the ID from the part of its address after `/spreadsheets/d/` and before the next slash. Set the workbook time zone to Kolkata for deadline formulas.
-2. In a Google Cloud project, enable the **Google Sheets API**. Create a service account, download its JSON key, and place it under the ignored `data/` directory. Share the spreadsheet with that service account's email as **Editor**. The Sheets API has no additional usage cost within its quotas. [Service accounts and sharing](https://developers.google.com/workspace/guides/create-credentials) · [API quotas and cost](https://developers.google.com/workspace/sheets/api/limits)
-3. Set `GOOGLE_SHEETS_ID` and `GOOGLE_APPLICATION_CREDENTIALS` in `.env`. Restart, enable Sheets under **Settings → Integrations**, then click **Sync existing orders**.
-4. PrintPilot AI creates **PrintPilot AI Orders** and **PrintPilot AI Dashboard**. The register updates by order number after confirmation, payment, status, artwork, and affected stock changes. The dashboard recalculates from that register. Use its status, delivery-window, and customer selectors to filter the cards, charts, and order list. Use **Sync existing orders** once to backfill historical orders.
+> 🛡️ **Reliability:** confirmed orders store outgoing deliveries in a **durable queue**. Before manually retrying an interrupted email or Telegram send, check the provider for an earlier delivery.
 
-The confirmation transaction stores configured outgoing deliveries in a durable queue. Before manually retrying an interrupted email or Telegram send, check the provider for an earlier delivery.
+---
 
-## Business setup and data
+## 📁 Project Structure
 
-Set `DEMO_MODE=false`, choose a fresh `DATA_DIR`, and provide `ADMIN_USERNAME` and `ADMIN_PASSWORD` of at least 12 characters before first boot for real business use. Existing secure admins can be managed from **Settings**. Use HTTPS and `COOKIE_SECURE=true` for a secured reverse proxy. SQLite migrations run at startup. Back up the database with SQLite's backup method and retain the matching artwork directory.
+```text
+Pilot-AI-Operations-Workflow-Automation-Agent/
+├── printpilot/          # Application package (run with: python -m printpilot)
+├── sample_artwork/      # Demo artwork, e.g. PrintPilot-AI-brochure-sample.png
+├── tests/               # Pytest suite
+├── .env.example         # Config template (keep secrets out)
+├── .gitignore           # Ignores .env, data/, keys
+├── requirements.txt     # Python dependencies
+└── README.md
+```
 
-Choose required product fields, sale units, material usage and rate tiers under Settings. Rates and currency calculations use INR. Stock checks use the configured material per sale unit or per page. They report availability without reserving or deducting material. PDFs are business documents. Artwork previews and inferred raster DPI are basic checks. Original files are retained across versions and production release.
+---
 
-## Tests
+## 🏁 Going to Production
 
-```sh
+```mermaid
+flowchart LR
+    P1["DEMO_MODE=false"] --> P2["Fresh DATA_DIR"]
+    P2 --> P3["ADMIN_USERNAME +<br/>ADMIN_PASSWORD ≥ 12 chars<br/>before first boot"]
+    P3 --> P4["HTTPS reverse proxy<br/>COOKIE_SECURE=true"]
+    P4 --> P5["Configure products, units,<br/>material usage, rate tiers"]
+    P5 --> P6["💾 Back up SQLite<br/>+ artwork directory"]
+```
+
+- 🗃️ SQLite **migrations run at startup**. Use SQLite's backup method and keep the matching artwork directory.
+- 💱 Rates and currency calculations use **INR**.
+- 📄 PDFs are business documents. Artwork previews and inferred raster DPI are **basic checks**. Original files are retained across versions and production release.
+- 👥 Existing secure admins can be managed from **Settings**.
+
+---
+
+## ✅ Testing
+
+```bash
 python -m pytest -q
 ```
 
-Tests create temporary databases and cover identity isolation, Telugu intake, owner approval, delivery status, Sheets dashboard requests, and the order workflow. They also cover authentication, draft versions, quotations, PDFs, artwork, payments, and delivery retries. The provider tests use test doubles. The compressed-audio test runs ffmpeg when it is installed.
+Tests use **temporary databases** and cover:
+
+| Area | Coverage |
+|---|---|
+| 🔐 Security | Authentication, identity isolation |
+| 🗣️ Intake | Telugu intake, voice (compressed-audio test runs when ffmpeg is installed) |
+| 📋 Orders | Owner approval, draft versions, quotations, PDFs, workflow |
+| 🎨 Production | Artwork, payments, delivery status and retries |
+| 📊 Reporting | Sheets dashboard requests |
+
+Provider tests use test doubles, so no real accounts are needed.
+
+---
+
+<div align="center">
+
+**Built for the owner. Verified against real records. Approved by a human.**
+
+</div>
